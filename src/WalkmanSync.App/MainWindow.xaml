@@ -1,0 +1,257 @@
+<Window x:Class="WalkmanSync.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Walkman Sync" Height="820" Width="1240"
+        MinHeight="680" MinWidth="1000"
+        Loaded="Window_Loaded">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Margin="0,0,0,14">
+            <TextBlock Text="Walkman Sync" FontSize="28" FontWeight="SemiBold"/>
+            <TextBlock Text="Spotify ordering, Lidarr files, secure Unraid transfer, USB Walkman sync"
+                       Foreground="#8B949E" FontSize="14"/>
+        </StackPanel>
+
+        <TabControl Grid.Row="1" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource BorderBrush}">
+            <TabItem Header="Dashboard">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="18">
+                        <TextBlock Text="Connection overview" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,14"/>
+                        <UniformGrid Columns="2">
+                            <GroupBox Header="Spotify">
+                                <TextBlock x:Name="SpotifySummaryText" Text="Not connected" TextWrapping="Wrap"/>
+                            </GroupBox>
+                            <GroupBox Header="Lidarr and bridge">
+                                <TextBlock x:Name="LidarrSummaryText" Text="Not tested" TextWrapping="Wrap"/>
+                            </GroupBox>
+                            <GroupBox Header="Walkman">
+                                <TextBlock x:Name="DeviceSummaryText" Text="No storage selected" TextWrapping="Wrap"/>
+                            </GroupBox>
+                            <GroupBox Header="Important">
+                                <TextBlock Text="Music transfer to the NW-A45 is USB-only. Spotify supplies metadata and playlist order; it never supplies downloadable audio." TextWrapping="Wrap"/>
+                            </GroupBox>
+                        </UniformGrid>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Spotify">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="18">
+                        <GroupBox Header="Spotify developer application">
+                            <StackPanel>
+                                <TextBlock Text="Client ID"/>
+                                <TextBox x:Name="SpotifyClientIdText"/>
+                                <WrapPanel>
+                                    <Button Content="Save settings" Click="SaveConnections_Click"/>
+                                    <Button Content="Connect Spotify" Click="ConnectSpotify_Click"/>
+                                    <Button Content="Load liked songs" Click="LoadLikedSongs_Click"/>
+                                    <Button Content="Load playlists" Click="LoadPlaylists_Click"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="SpotifyStatusText" Text="Enter the Spotify client ID and connect." TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </GroupBox>
+                        <GroupBox Header="Playlists to sync">
+                            <StackPanel>
+                                <TextBlock Text="Select one or more playlists. Liked Songs is included after it is loaded."
+                                           Foreground="#8B949E" Margin="0,0,0,8"/>
+                                <ListBox x:Name="SpotifyPlaylistsList" Height="360" SelectionMode="Extended"
+                                         DisplayMemberPath="Name"/>
+                                <Button Content="Load selected playlist tracks" Click="LoadSelectedPlaylists_Click"
+                                        HorizontalAlignment="Left" Margin="0,10,0,0"/>
+                            </StackPanel>
+                        </GroupBox>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Lidarr">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="18">
+                        <GroupBox Header="Lidarr HTTPS connection">
+                            <StackPanel>
+                                <TextBlock Text="Lidarr URL"/>
+                                <TextBox x:Name="LidarrUrlText"/>
+                                <TextBlock Text="Lidarr API key"/>
+                                <PasswordBox x:Name="LidarrApiKeyText"/>
+                            </StackPanel>
+                        </GroupBox>
+                        <GroupBox Header="Unraid bridge HTTPS connection">
+                            <StackPanel>
+                                <TextBlock Text="Bridge URL"/>
+                                <TextBox x:Name="BridgeUrlText"/>
+                                <TextBlock Text="Bridge bearer token"/>
+                                <PasswordBox x:Name="BridgeTokenText"/>
+                                <WrapPanel>
+                                    <Button Content="Save connections" Click="SaveConnections_Click"/>
+                                    <Button Content="Test Lidarr and bridge" Click="TestConnections_Click"/>
+                                    <Button Content="Scan Lidarr library" Click="ScanLibrary_Click"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="LidarrStatusText" Text="Connections have not been tested." TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </GroupBox>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Matching">
+                <Grid Margin="18">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <WrapPanel>
+                        <Button Content="Match Spotify to Lidarr" Click="RunMatching_Click"/>
+                        <Button Content="Approve selected best match" Click="ApproveMatch_Click"/>
+                    </WrapPanel>
+                    <DataGrid x:Name="MatchesGrid" Grid.Row="1" SelectionMode="Single" Margin="0,8">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Spotify track" Binding="{Binding SourceDisplay}" Width="2*"/>
+                            <DataGridTextColumn Header="Status" Binding="{Binding Disposition}" Width="110"/>
+                            <DataGridTextColumn Header="Lidarr file" Binding="{Binding MatchDisplay}" Width="2*"/>
+                            <DataGridTextColumn Header="Score" Binding="{Binding ScoreDisplay}" Width="80"/>
+                            <DataGridTextColumn Header="Reason" Binding="{Binding Reason}" Width="2*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <GroupBox Grid.Row="2" Header="Acquire a selected missing track through Lidarr">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2*"/>
+                                <ColumnDefinition Width="120"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Lidarr root folder path"/>
+                                <TextBox x:Name="LidarrRootFolderText" Text="/music"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="12,0">
+                                <TextBlock Text="Quality profile ID"/>
+                                <TextBox x:Name="QualityProfileIdText" Text="1"/>
+                            </StackPanel>
+                            <Button Grid.Column="2" Content="Review and queue album" Click="QueueMissingAlbum_Click"
+                                    VerticalAlignment="Bottom"/>
+                        </Grid>
+                    </GroupBox>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Sync">
+                <Grid Margin="18">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Walkman storage"/>
+                        <ComboBox x:Name="StorageCombo" DisplayMemberPath="DisplayName"
+                                  SelectionChanged="StorageCombo_SelectionChanged"/>
+                        <WrapPanel>
+                            <Button Content="Refresh USB storage" Click="RefreshStorage_Click"/>
+                            <Button Content="Build sync plan" Click="BuildPlan_Click"/>
+                            <Button Content="Execute USB sync" Click="ExecuteSync_Click"/>
+                            <CheckBox x:Name="PruneManagedCheck" Content="Remove obsolete app-managed files"
+                                      VerticalAlignment="Center" Margin="8,0"/>
+                        </WrapPanel>
+                    </StackPanel>
+                    <TextBlock x:Name="SyncPlanSummaryText" Grid.Row="1" Text="No sync plan."
+                               TextWrapping="Wrap" Margin="0,6,0,10"/>
+                    <DataGrid x:Name="SyncPlanGrid" Grid.Row="2">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="File ID" Binding="{Binding TrackFileId}" Width="80"/>
+                            <DataGridTextColumn Header="Source" Binding="{Binding SourceName}" Width="*"/>
+                            <DataGridTextColumn Header="Walkman destination" Binding="{Binding RelativeDestination}" Width="2*"/>
+                            <DataGridTextColumn Header="Bytes" Binding="{Binding Size, StringFormat=N0}" Width="110"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <StackPanel Grid.Row="3" Margin="0,12,0,0">
+                        <ProgressBar x:Name="SyncProgressBar" Height="16" Minimum="0" Maximum="100"/>
+                        <TextBlock x:Name="SyncProgressText" Text="Idle" Margin="0,5,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Backups">
+                <StackPanel Margin="18">
+                    <GroupBox Header="Full visible-storage backup">
+                        <StackPanel>
+                            <TextBlock Text="Backup destination folder"/>
+                            <TextBox x:Name="BackupDestinationText"/>
+                            <Button Content="Back up selected Walkman storage" Click="Backup_Click"
+                                    HorizontalAlignment="Left"/>
+                            <TextBlock x:Name="BackupStatusText" Text="No backup created." TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </GroupBox>
+                </StackPanel>
+            </TabItem>
+
+            <TabItem Header="Device Info">
+                <StackPanel Margin="18">
+                    <WrapPanel>
+                        <Button Content="Refresh storage" Click="RefreshStorage_Click"/>
+                        <Button Content="Run read-only inspection" Click="InspectDevice_Click"/>
+                    </WrapPanel>
+                    <TextBox x:Name="DeviceInfoText" IsReadOnly="True" AcceptsReturn="True"
+                             VerticalScrollBarVisibility="Auto" Height="520"
+                             FontFamily="Consolas" TextWrapping="Wrap"/>
+                </StackPanel>
+            </TabItem>
+
+            <TabItem Header="Firmware">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="18">
+                        <GroupBox Header="Guarded external updater launcher">
+                            <StackPanel>
+                                <TextBlock Text="Updater executable"/>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Browse" Click="BrowseFirmware_Click" Margin="8,4,0,8"/>
+                                    <TextBox x:Name="FirmwarePathText"/>
+                                </DockPanel>
+                                <WrapPanel>
+                                    <Button Content="Inspect checksum" Click="InspectFirmware_Click"/>
+                                    <Button Content="Trust this exact checksum" Click="TrustFirmware_Click"/>
+                                </WrapPanel>
+                                <TextBox x:Name="FirmwareInfoText" IsReadOnly="True" AcceptsReturn="True"
+                                         Height="130" TextWrapping="Wrap"/>
+                                <CheckBox x:Name="FirmwareBackupConfirmedCheck"
+                                          Content="I created and verified a current backup." Margin="0,8"/>
+                                <CheckBox x:Name="StockRevertConfirmedCheck"
+                                          Content="I have followed the matching MrWalkman A50-port StockRevert requirements."
+                                          Margin="0,8"/>
+                                <Button Content="Launch trusted updater" Click="LaunchFirmware_Click"
+                                        HorizontalAlignment="Left" Margin="0,12,0,0"/>
+                                <TextBlock Text="This app never writes firmware or NVP data. It only validates and launches an external updater."
+                                           Foreground="#F2CC60" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </GroupBox>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Logs">
+                <Grid Margin="18">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Button Content="Refresh logs" Click="RefreshLogs_Click" HorizontalAlignment="Left"/>
+                    <TextBox x:Name="LogsText" Grid.Row="1" IsReadOnly="True" AcceptsReturn="True"
+                             VerticalScrollBarVisibility="Auto" FontFamily="Consolas"
+                             TextWrapping="NoWrap"/>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <Border Grid.Row="2" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0"
+                Margin="0,12,0,0" Padding="0,10,0,0">
+            <TextBlock x:Name="GlobalStatusText" Text="Ready" Foreground="#8B949E"/>
+        </Border>
+    </Grid>
+</Window>

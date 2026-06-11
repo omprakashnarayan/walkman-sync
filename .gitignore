@@ -1,0 +1,10 @@
+bin/
+obj/
+.packages/
+.vs/
+.idea/
+*.user
+*.suo
+artifacts/
+TestResults/
+src/WalkmanSync.Bridge/appsettings.Local.json

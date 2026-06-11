@@ -1,0 +1,22 @@
+services:
+  walkman-sync-bridge:
+    build:
+      context: ../../src/WalkmanSync.Bridge
+    container_name: walkman-sync-bridge
+    restart: unless-stopped
+    environment:
+      Bridge__LidarrBaseUrl: "http://lidarr:8686/"
+      Bridge__LidarrApiKey: "${LIDARR_API_KEY}"
+      Bridge__Token: "${WALKMAN_BRIDGE_TOKEN}"
+      Bridge__PathMappings__0__LidarrRoot: "/music"
+      Bridge__PathMappings__0__MountedRoot: "/music"
+    volumes:
+      - /mnt/user/music:/music:ro
+    networks:
+      - media
+    ports:
+      - "127.0.0.1:5080:8080"
+
+networks:
+  media:
+    external: true

@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WalkmanSync.App/WalkmanSync.App.csproj" />
+    <Project Path="src/WalkmanSync.Bridge/WalkmanSync.Bridge.csproj" />
+    <Project Path="src/WalkmanSync.Cli/WalkmanSync.Cli.csproj" />
+    <Project Path="src/WalkmanSync.Core/WalkmanSync.Core.csproj" />
+    <Project Path="src/WalkmanSync.Infrastructure/WalkmanSync.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WalkmanSync.Tests/WalkmanSync.Tests.csproj" />
+  </Folder>
+</Solution>

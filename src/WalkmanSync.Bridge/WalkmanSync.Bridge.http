@@ -1,0 +1,11 @@
+@WalkmanSync_Bridge_HostAddress = http://localhost:5080
+@Token = replace-with-a-random-token-at-least-24-characters
+
+GET {{WalkmanSync_Bridge_HostAddress}}/v1/health
+Authorization: Bearer {{Token}}
+Accept: application/json
+
+###
+
+HEAD {{WalkmanSync_Bridge_HostAddress}}/v1/files/1
+Authorization: Bearer {{Token}}
